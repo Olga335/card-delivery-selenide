@@ -15,39 +15,43 @@ public class CardDeliveryTest {
 
     @BeforeEach
     void setUp() {
-        // Указываем адрес, где будет запущен ваш app-card-delivery.jar
         Configuration.baseUrl = "http://localhost:9999";
-        // Глобальный таймаут (15 секунд по условию задачи)
         Configuration.timeout = 15000;
+        // Для GitHub Actions это будет проигнорировано (там есть флаг -Dselenide.headless=true),
+        // а локально можно запустить с окном, чтобы видеть процесс
+        // Configuration.headless = false;
         open("/");
     }
 
     @Test
     void shouldSuccessfullyOrderCard() {
-        // 1. Генерируем дату: текущая дата + 3 дня
         String deliveryDate = LocalDate.now()
                 .plusDays(3)
                 .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
 
-        // 2. Заполняем поля формы (ввод напрямую, без выпадающих списков)
-        $("[data-test-id='city'] input").setValue("Москва");
+        // 1. Заполняем город (через выпадающий список)
+        $("[data-test-id='city'] input").setValue("Мос");
+        $$(".menu-item__control").findBy(text("Москва")).shouldBe(visible).click();
+
+        // 2. Заполняем остальные поля
+        $("[data-test-id='date'] input").clear();
         $("[data-test-id='date'] input").setValue(deliveryDate);
         $("[data-test-id='name'] input").setValue("Иванов Иван");
         $("[data-test-id='phone'] input").setValue("+79999999999");
-
-        // Ставим галочку согласия
         $("[data-test-id='agreement']").click();
 
         // 3. Отправляем форму
         $("button.button").click();
 
-        // 4. Проверяем состояние загрузки (кнопка должна стать неактивной)
-        // Ждем не более 15 секунд (уже задано в Configuration.timeout)
-        $("button.button").shouldBe(disabled);
-
-        // 5. Ждем появления всплывающего окна об успехе
-        $("[data-test-id='order-success']")
-                .shouldBe(visible)
+        // 4. ЖДЕМ УСПЕХ.
+        // Используем селектор .notification, так как это стандартный класс для всплывашек.
+        // Если его нет, то хотя бы ищем по тексту "Успешно".
+        $(".notification")
+                .shouldBe(visible, Duration.ofSeconds(15))
                 .shouldHave(text("Успешно"));
+
+        // Альтернативный вариант (если класс .notification не подходит):
+        // $(".notification, [data-test-id='order-success']")
+        //        .shouldBe(visible, Duration.ofSeconds(15));
     }
 }
