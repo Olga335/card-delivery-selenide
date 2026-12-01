@@ -3,6 +3,7 @@ package ru.netology;
 import com.codeborne.selenide.Configuration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.openqa.selenium.Keys;
 
 import java.time.Duration;
 import java.time.LocalDate;
@@ -16,7 +17,7 @@ public class CardDeliveryTest {
     @BeforeEach
     void setUp() {
         Configuration.baseUrl = "http://localhost:9999";
-        // Убрали Configuration.timeout = 15000; (антипаттерн)
+        // Убрали глобальный таймаут
         open("/");
     }
 
@@ -27,11 +28,14 @@ public class CardDeliveryTest {
                 .plusDays(3)
                 .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"));
 
-        // 2. Заполняем город (ПРОСТО ТЕКСТОМ, как требует задание и преподаватель)
-        // Убрали клик по выпадающему списку
+        // 2. Заполняем город (прямым вводом)
         $("[data-test-id='city'] input").setValue("Москва");
 
-        // 3. Заполняем дату (Убрали .clear(), так как поле пустое)
+        // 3. Заполняем дату (С ОЧИСТКОЙ)
+        // Выделяем всё содержимое поля (Ctrl+A) и удаляем (Backspace)
+        $("[data-test-id='date'] input").sendKeys(Keys.CONTROL + "a");
+        $("[data-test-id='date'] input").sendKeys(Keys.BACK_SPACE);
+        // Вводим новую дату
         $("[data-test-id='date'] input").setValue(deliveryDate);
 
         // 4. Заполняем остальные поля
@@ -42,8 +46,7 @@ public class CardDeliveryTest {
         // 5. Отправляем форму
         $("button.button").click();
 
-        // 6. Проверяем окно успеха с проверкой даты (как требует преподаватель)
-        // Используем duration только здесь, так как это конкретное ожидание
+        // 6. Проверяем окно успеха с проверкой даты
         $(".notification")
                 .shouldBe(visible, Duration.ofSeconds(15))
                 .shouldHave(text("Успешно"))
